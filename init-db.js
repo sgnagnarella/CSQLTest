@@ -1,42 +1,49 @@
+require('dotenv').config({ path: '.env.local' });
 const { Client } = require('pg');
 const fs = require('fs');
 const path = require('path');
 
 async function initDb() {
-    // Connection to default 'postgres' database to create the new one
-    const client = new Client({
-        user: process.env.USER || 'postgres',
-        host: 'localhost',
-        database: 'postgres',
-        port: 5432,
+    const config = {
+        user: process.env.DB_USER || 'postgres',
+        password: process.env.DB_PASSWORD,
+        host: process.env.DB_HOST,
+        port: parseInt(process.env.DB_PORT || '5432'),
+        ssl: process.env.DB_HOST !== 'localhost' ? { rejectUnauthorized: false } : false
+    };
+
+    // 1. Create the database
+    const postgresClient = new Client({
+        ...config,
+        database: 'postgres', // Connect to default to create new one
     });
 
     try {
-        await client.connect();
-        console.log('Connected to postgres database');
+        await postgresClient.connect();
+        console.log('Connected to default postgres database at', config.host);
 
         try {
-            await client.query('CREATE DATABASE task_tracker');
+            await postgresClient.query('CREATE DATABASE task_tracker');
             console.log('Database task_tracker created');
         } catch (err) {
             if (err.code === '42P04') {
                 console.log('Database task_tracker already exists');
             } else {
-                throw err;
+                console.error('Error creating task_tracker database:', err.message);
+                // We continue because maybe the user manually created it
             }
         }
     } catch (err) {
-        console.error('Error creating database:', err);
+        console.error('Error connecting to postgres database:', err.message);
+        return;
     } finally {
-        await client.end();
+        await postgresClient.end();
     }
 
-    // Connection to the new 'task_tracker' database to apply schema
+    // 2. Apply Schema
     const trackerClient = new Client({
-        user: process.env.USER || 'postgres',
-        host: 'localhost',
+        ...config,
         database: 'task_tracker',
-        port: 5432,
     });
 
     try {
@@ -47,7 +54,7 @@ async function initDb() {
         await trackerClient.query(schemaSql);
         console.log('Schema applied successfully');
     } catch (err) {
-        console.error('Error applying schema:', err);
+        console.error('Error applying schema:', err.message);
     } finally {
         await trackerClient.end();
     }
