@@ -1,6 +1,10 @@
 # TaskFlow - Modern Task Tracking
 
+![Social Preview](social-preview.png)
+
 A high-performance, secure task management application built with Next.js, Firebase Authentication, and Google Cloud SQL (PostgreSQL).
+
+This project demonstrates how to securely share authentication state between the client and server in a fullstack web application using Firebase session cookies and Next.js Server Components.
 
 ## Features
 
@@ -8,6 +12,15 @@ A high-performance, secure task management application built with Next.js, Fireb
 - 🐘 **Reliable Database**: PostgreSQL hosted on Google Cloud SQL.
 - ⚡ **Next.js Power**: Utilizing Server Components and Server Actions for a fast, responsive experience.
 - 🎨 **Modern UI**: Clean, responsive layout with dark mode support.
+
+## How It Works: Secure Auth State Sharing
+
+This application implements the secure server-side authentication pattern recommended for Next.js and Firebase. Here's the flow:
+
+1.  **Client-side Token Update**: When a user signs in or the ID token changes on the client, the `AuthContext` uses `onIdTokenChanged` to retrieve the latest ID token. (See [AuthContext.tsx](https://github.com/sgnagnarella/FullstackAuthExample/blob/main/src/context/AuthContext.tsx)).
+2.  **Session Cookie**: The ID token is synchronized to an HTTP-only (or secure) `__session` cookie using `js-cookie`. (See [AuthContext.tsx](https://github.com/sgnagnarella/FullstackAuthExample/blob/main/src/context/AuthContext.tsx)).
+3.  **Server-side Verification**: When a Server Action (like `addTask`) is called, it uses the `getAuthenticatedAppForUser` utility. This utility reads the `__session` cookie and uses Firebase's `initializeServerApp` to verify the token and instantiate an authenticated Firebase app on the server. (See [serverApp.ts](https://github.com/sgnagnarella/FullstackAuthExample/blob/main/src/lib/firebase/serverApp.ts)).
+4.  **Authorized Database Access**: The Server Action retrieves the verified `userId` directly from the authenticated server app, ensuring that all database queries are scoped to the correct user without trusting any client-supplied IDs. (See [tasks.ts](https://github.com/sgnagnarella/FullstackAuthExample/blob/main/src/app/actions/tasks.ts)).
 
 ## Getting Started
 
@@ -55,7 +68,7 @@ npm install
 
 2.  **Initialize Schema**:
     - **Automatic**: Run `node init-db.js` (requires Authorized Network access).
-    - **Manual (Cloud SQL Studio)**: Go to **Cloud SQL Studio**, select your database, and paste the contents of `src/lib/schema.sql`.
+    - **Manual (Cloud SQL Studio)**: Go to **Cloud SQL Studio**, select your database, and paste the contents of [src/lib/schema.sql](https://github.com/sgnagnarella/FullstackAuthExample/blob/main/src/lib/schema.sql).
 
 #### Option B: Local PostgreSQL
 
